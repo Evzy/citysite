@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Council Challenge — Cluster Plan</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Archivo+Black&family=Space+Mono:wght@400;700&family=Barlow+Condensed:wght@500;600;700&display=swap');
+
+  :root{
+    --ink:#0e0e10;
+    --paper:#f4f1e9;
+    --rail:#1b3a8f;
+    --tram:#0e8a52;
+    --bus:#e0511c;
+    --warn:#c0102b;
+    --go:#0e8a52;
+    --line:#cfc8b6;
+    --shade:#e9e4d6;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  html{-webkit-text-size-adjust:100%;}
+  body{font-family:'Barlow Condensed',sans-serif;background:var(--paper);color:var(--ink);line-height:1.34;padding:0 0 80px;font-size:18px;}
+  .wrap{max-width:880px;margin:0 auto;padding:0 22px;}
+
+  header{background:var(--ink);color:var(--paper);padding:36px 0 28px;border-bottom:6px solid var(--warn);position:relative;overflow:hidden;}
+  header::after{content:"✕ ✕ ✕ ✕ ✕ ✕ ✕ ✕ ✕ ✕";position:absolute;bottom:-8px;left:0;right:0;font-family:'Archivo Black';color:var(--warn);opacity:.18;font-size:42px;letter-spacing:18px;white-space:nowrap;}
+  .kicker{font-family:'Space Mono',monospace;font-size:12px;letter-spacing:3px;text-transform:uppercase;color:var(--bus);margin-bottom:10px;}
+  h1{font-family:'Archivo Black',sans-serif;font-size:clamp(28px,7vw,52px);line-height:.96;letter-spacing:-1px;text-transform:uppercase;}
+  h1 span{color:var(--warn);}
+  .sub{font-family:'Space Mono',monospace;font-size:13px;margin-top:14px;color:#cdc8bb;max-width:62ch;}
+
+  h2{font-family:'Archivo Black',sans-serif;font-size:clamp(20px,4.5vw,28px);text-transform:uppercase;letter-spacing:-.5px;margin:42px 0 6px;line-height:1;}
+  .h2note{font-family:'Space Mono',monospace;font-size:12px;color:#6c6657;margin-bottom:14px;}
+  p{margin:0 0 12px;max-width:68ch;}
+  strong{font-weight:700;}
+
+  .tag{font-family:'Space Mono',monospace;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:#fff;padding:2px 7px;border-radius:3px;display:inline-block;vertical-align:middle;white-space:nowrap;}
+  .t-rail{background:var(--rail);}
+  .t-tram{background:var(--tram);}
+  .t-bus{background:var(--bus);}
+
+  /* governing rule banner */
+  .law{background:var(--ink);color:var(--paper);padding:20px 22px;margin:22px 0;border-left:6px solid var(--go);}
+  .law h3{color:var(--go);font-family:'Archivo Black';font-size:16px;text-transform:uppercase;margin-bottom:8px;letter-spacing:.5px;}
+  .law p{color:#e6e2d6;margin:0;}
+
+  /* cluster card */
+  .cluster{border:2px solid var(--ink);margin:20px 0;background:#fff;box-shadow:5px 5px 0 var(--ink);}
+  .c-head{background:var(--shade);padding:12px 18px;border-bottom:2px solid var(--ink);display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:6px;}
+  .c-head .id{font-family:'Archivo Black';font-size:17px;text-transform:uppercase;letter-spacing:-.3px;}
+  .c-head .pts{font-family:'Space Mono',monospace;font-size:12px;color:#6c6657;}
+  .c-body{padding:0;}
+
+  .councils{padding:12px 18px;border-bottom:1px dashed var(--line);}
+  .councils b{font-weight:700;}
+  .councils .target{color:#6c6657;}
+
+  .lane{padding:11px 18px;display:flex;gap:12px;align-items:flex-start;border-bottom:1px dashed var(--line);}
+  .lane:last-child{border-bottom:none;}
+  .lane .label{font-family:'Space Mono',monospace;font-weight:700;font-size:11px;letter-spacing:1px;min-width:74px;flex-shrink:0;padding-top:2px;}
+  .lane .body{font-size:17px;}
+  .l-prim .label{color:var(--rail);}
+  .l-alt .label{color:var(--bus);}
+  .l-skip{background:#fbeaec;}
+  .l-skip .label{color:var(--warn);}
+  .l-skip .body{font-weight:600;}
+
+  /* inter-cluster transfer corridors */
+  .corr{border:2px solid var(--ink);margin:14px 0;background:#fff;box-shadow:4px 4px 0 var(--ink);}
+  .corr-head{display:flex;align-items:center;gap:10px;background:var(--rail);color:#fff;padding:9px 16px;font-family:'Archivo Black';font-size:15px;text-transform:uppercase;letter-spacing:-.2px;}
+  .corr-head .seg{font-family:'Space Mono',monospace;font-size:11px;font-weight:700;background:#fff;color:var(--rail);padding:1px 7px;border-radius:3px;}
+  .corr-body{padding:4px 0;}
+  .corr-lane{padding:9px 16px;display:flex;gap:12px;align-items:flex-start;border-bottom:1px dashed var(--line);}
+  .corr-lane:last-child{border-bottom:none;}
+  .corr-lane .clab{font-family:'Space Mono',monospace;font-weight:700;font-size:11px;letter-spacing:1px;min-width:78px;flex-shrink:0;padding-top:2px;}
+  .corr-lane.p .clab{color:var(--rail);}
+  .corr-lane.a .clab{color:var(--bus);}
+  .corr-lane.f .clab{color:var(--warn);}
+  .corr-lane .cbody{font-size:16px;}
+  .corr-lane .t{font-family:'Space Mono',monospace;font-size:12px;color:#857e6d;}
+
+  .corr-best{background:#eef4ee;box-shadow:none;}
+  .corr-best .corr-head{background:var(--go);}
+  .corr-best .corr-head .seg{color:var(--go);}
+  .corr-best .corr-lane.p .clab{color:var(--go);}
+
+  @media (max-width:560px){
+    .corr{box-shadow:3px 3px 0 var(--ink);}
+    .corr-lane{flex-direction:column;gap:2px;}
+    .corr-lane .clab{min-width:0;}
+  }
+
+  /* sequence ribbon */
+  .ribbon{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0 4px;font-family:'Space Mono',monospace;font-weight:700;font-size:14px;}
+  .ribbon .node{background:var(--ink);color:var(--paper);padding:4px 10px;border-radius:3px;}
+  .ribbon .opt{background:var(--bus);color:#fff;padding:4px 10px;border-radius:3px;}
+  .ribbon .ar{color:var(--rail);font-size:18px;}
+
+  .doors{display:flex;border-bottom:2px solid var(--ink);}
+  .door{flex:1;padding:9px 14px;font-size:15px;}
+  .door.in{background:#eef4ee;border-right:2px solid var(--ink);}
+  .door.out{background:#fff6f0;}
+  .door .dlabel{font-family:'Space Mono',monospace;font-weight:700;font-size:10px;letter-spacing:1px;display:block;margin-bottom:2px;}
+  .door.in .dlabel{color:var(--go);}
+  .door.out .dlabel{color:var(--bus);}
+  .door .arrow{font-weight:700;}
+
+  /* internal hop sequence inside a cluster */
+  .hops{background:#faf8f1;border-top:2px solid var(--ink);}
+  .hops-title{font-family:'Space Mono',monospace;font-weight:700;font-size:11px;letter-spacing:1px;color:var(--ink);padding:9px 16px 4px;text-transform:uppercase;}
+  .hop{padding:8px 16px;border-bottom:1px dashed var(--line);}
+  .hop:last-child{border-bottom:none;padding-bottom:12px;}
+  .hop .leg{font-weight:700;font-size:16px;}
+  .hop .leg .mode{font-family:'Space Mono',monospace;font-size:11px;font-weight:700;color:var(--rail);}
+  .hop .miss{display:block;font-family:'Space Mono',monospace;font-size:12px;color:#857e6d;margin-top:2px;}
+  .hop .miss b{color:var(--warn);}
+
+  .rules{border:2px solid var(--ink);}
+  .rrow{padding:12px 16px;border-bottom:2px solid var(--ink);display:flex;gap:14px;align-items:flex-start;}
+  .rrow:last-child{border-bottom:none;}
+  .rrow .when{font-family:'Space Mono',monospace;font-weight:700;font-size:13px;min-width:118px;color:var(--rail);}
+  .rrow .do{font-size:17px;}
+
+  .strip{background:var(--warn);color:#fff;padding:14px 18px;margin:20px 0;font-weight:600;font-size:17px;}
+  .strip b{font-family:'Archivo Black';}
+  .strip.dark{background:var(--ink);}
+
+  table.timing{width:100%;border-collapse:collapse;margin:10px 0 4px;font-size:16px;}
+  table.timing th{background:var(--ink);color:var(--paper);font-family:'Space Mono',monospace;font-size:11px;letter-spacing:1px;text-transform:uppercase;padding:8px 10px;text-align:left;}
+  table.timing td{padding:8px 10px;border-bottom:1px solid var(--line);}
+  table.timing tr:nth-child(even) td{background:#faf8f1;}
+
+  footer{margin-top:44px;padding-top:18px;border-top:2px solid var(--ink);font-family:'Space Mono',monospace;font-size:11px;color:#857e6d;}
+
+  @media (max-width:560px){
+    .cluster{box-shadow:3px 3px 0 var(--ink);}
+    .lane{flex-direction:column;gap:2px;}
+    .lane .label{min-width:0;}
+    .doors{flex-direction:column;}
+    .door.in{border-right:none;border-bottom:2px solid var(--ink);}
+    .rrow{flex-direction:column;gap:2px;}
+    .rrow .when{min-width:0;}
+  }
+  @media print{
+    body{background:#fff;font-size:12pt;}
+    header::after{display:none;}
+    .cluster{box-shadow:none;break-inside:avoid;}
+    h2{break-after:avoid;}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <div class="kicker">Greater Melbourne · 09:00–17:00 · Points per hour</div>
+    <h1>Cluster <span>&amp; Skip</span><br>Plan</h1>
+    <p class="sub">Councils grouped into tight capture clusters. Each has a primary path, a fast alternate, and a hard skip trigger so a single jam never strands you. Goal: most councils, not all councils.</p>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <div class="law">
+    <h3>The governing rule</h3>
+    <p><strong>Maximise captures, protect the clock.</strong> Every cluster has a <strong>skip trigger</strong> — a time or condition that says "drop it, move on." If the last council in a cluster would cost more than the trigger allows, you abandon it and bank the rest. Never sink 40 minutes chasing one stubborn stop.</p>
+  </div>
+
+  <h2>How a cluster works</h2>
+  <div class="h2note">// read every card the same way</div>
+  <div class="cluster">
+    <div class="c-head"><span class="id">Example</span><span class="pts">how to read</span></div>
+    <div class="c-body">
+      <div class="doors">
+        <div class="door in"><span class="dlabel">ENTER AT ▸</span>Where to drop in cold from any hub.</div>
+        <div class="door out"><span class="dlabel">▸ EXIT TO</span>The decided next move — onward cluster, or hub if bailing.</div>
+      </div>
+      <div class="councils"><b>The councils</b> in this group + their target stations.</div>
+      <div class="lane l-prim"><span class="label">PRIMARY</span><span class="body">The fastest line that links them. Do the far one first.</span></div>
+      <div class="lane l-alt"><span class="label">ALTERNATE</span><span class="body">A different mode that still reaches them if the primary jams — usually an orbital bus or tram.</span></div>
+      <div class="lane l-skip"><span class="label">SKIP IF</span><span class="body">The exact condition to cut losses and move to the next cluster.</span></div>
+    </div>
+  </div>
+
+  <div class="strip dark"><b>WHY CLUSTERS:</b> &nbsp;A failure now costs you one cluster, not your whole route. Every cluster ends at a node with onward options, so you're never stuck waiting with nowhere to go.</div>
+
+  <!-- =========== CLUSTERS =========== -->
+  <h2>The seven clusters</h2>
+  <div class="h2note">// ordered by points-per-hour · do 1 → 7 · bail anytime you're behind</div>
+
+  <!-- 1 -->
+  <div class="cluster">
+    <div class="c-head"><span class="id">① Inner Core</span><span class="pts">4–5 councils · ~75 min · safest</span></div>
+    <div class="c-body">
+      <div class="doors">
+        <div class="door in"><span class="dlabel">ENTER AT ▸</span>Flinders St / Richmond — your start point.</div>
+        <div class="door out"><span class="dlabel">▸ EXIT TO</span>Richmond → any Burnley-group train east into <b>②</b>.</div>
+      </div>
+      <div class="councils"><b>Melbourne</b> <span class="target">Richmond</span> · <b>Yarra</b> <span class="target">Swan St</span> · <b>Port Phillip</b> <span class="target">Sth Melb</span> · <b>Stonnington</b> <span class="target">Armadale</span></div>
+      <div class="lane l-prim"><span class="label">PRIMARY</span><span class="body"><span class="tag t-tram">109</span> east–west spine (Richmond→city→Sth Melb) + <span class="tag t-tram">5/6</span> down to Armadale. All every 8–12 min.</span></div>
+      <div class="lane l-alt"><span class="label">ALTERNATE</span><span class="body">Any Burnley-group <span class="tag t-rail">train</span> to Richmond; <span class="tag t-tram">96/12</span> for Sth Melb; <span class="tag t-rail">Frankston</span> for Armadale.</span></div>
+      <div class="lane l-skip"><span class="label">SKIP IF</span><span class="body">Melbourne still locked (1st hr) → tick it on a later pass, don't wait for it. Drop Armadale if it adds &gt;20 min — you'll pass it again in Cluster ④.</span></div>
+      <div class="hops">
+        <div class="hops-title">Internal hops · if you miss one →</div>
+        <div class="hop"><span class="leg">Richmond ▸ Swan St <span class="mode">walk / 70 tram</span></span><span class="miss">Trams jammed? It's a 10-min walk — just walk it.</span></div>
+        <div class="hop"><span class="leg">Swan St ▸ city ▸ Sth Melb <span class="mode">109 / 96 tram</span></span><span class="miss">Miss the 109? The 96 and 12 also run the same corridor — take whichever comes.</span></div>
+        <div class="hop"><span class="leg">city ▸ Armadale <span class="mode">5/6 tram</span></span><span class="miss"><b>Tram &gt;12 min?</b> Hop a Frankston-line train to Armadale instead (parallel route).</span></div>
+        <div class="hop"><span class="leg">▸ back to Richmond <span class="mode">tram / train</span></span><span class="miss">Any inbound service → Richmond to launch Cluster ②.</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2 -->
+  <div class="cluster">
+    <div class="c-head"><span class="id">② Far East</span><span class="pts">3 councils · ~90 min · go early</span></div>
+    <div class="c-body">
+      <div class="doors">
+        <div class="door in"><span class="dlabel">ENTER AT ▸</span>Any city loop stn → Lilydale train. Or arrive at Ringwood.</div>
+        <div class="door out"><span class="dlabel">▸ EXIT TO</span>Ringwood: ride back toward city for <b>③</b>, OR 901 south to <b>④</b>.</div>
+      </div>
+      <div class="councils"><b>Yarra Ranges</b> <span class="target">Mooroolbark</span> · <b>Maroondah</b> <span class="target">Ringwood</span> · <b>Knox</b> <span class="target">Bayswater</span></div>
+      <div class="lane l-prim"><span class="label">PRIMARY</span><span class="body"><span class="tag t-rail">Lilydale</span> to Mooroolbark FIRST → back to Ringwood → <span class="tag t-rail">Belgrave</span> branch to Bayswater.</span></div>
+      <div class="lane l-alt"><span class="label">ALTERNATE</span><span class="body"><span class="tag t-bus">901</span> stitches Ringwood↔Knox↔Bayswater if a branch train is far off.</span></div>
+      <div class="lane l-skip"><span class="label">SKIP IF</span><span class="body">Mooroolbark train is &gt;25 min away when you reach the city — skip it, start at Ringwood. Losing the single furthest stop saves the most time.</span></div>
+      <div class="hops">
+        <div class="hops-title">Internal hops · if you miss one →</div>
+        <div class="hop"><span class="leg">city ▸ Mooroolbark <span class="mode">Lilydale train</span></span><span class="miss"><b>Missed it (30-min gap)?</b> Take any Belgrave/Lilydale to Ringwood now, do Mooroolbark on a later loop — or skip per trigger.</span></div>
+        <div class="hop"><span class="leg">Mooroolbark ▸ Ringwood <span class="mode">Lilydale train</span></span><span class="miss">2 stops back. Miss it? Trunk is doubled below Ringwood — next train ~10 min.</span></div>
+        <div class="hop"><span class="leg">Ringwood ▸ Bayswater <span class="mode">Belgrave train</span></span><span class="miss"><b>Belgrave branch &gt;15 min?</b> The 901 bus runs Ringwood→Bayswater/Knox — take that.</span></div>
+        <div class="hop"><span class="leg">Bayswater ▸ exit <span class="mode">901 bus / train</span></span><span class="miss">901 to Dandenong (→④), or train back through Ringwood for ③.</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3 -->
+  <div class="cluster">
+    <div class="c-head"><span class="id">③ East Middle</span><span class="pts">3 councils · ~60 min</span></div>
+    <div class="c-body">
+      <div class="doors">
+        <div class="door in"><span class="dlabel">ENTER AT ▸</span>Box Hill — from ② (train) or 109 tram / 903 bus.</div>
+        <div class="door out"><span class="dlabel">▸ EXIT TO</span>Glenferrie → train to city for <b>①</b> leftovers, OR 903 north to <b>⑤</b>.</div>
+      </div>
+      <div class="councils"><b>Whitehorse</b> <span class="target">Box Hill</span> · <b>Boroondara</b> <span class="target">Glenferrie</span> · <b>Manningham</b> <span class="target">Doncaster</span></div>
+      <div class="lane l-prim"><span class="label">PRIMARY</span><span class="body"><span class="tag t-rail">Lilydale/Belgrave</span> back from Ringwood: Box Hill → Glenferrie. Hop <span class="tag t-bus">907/903</span> to Doncaster while east.</span></div>
+      <div class="lane l-alt"><span class="label">ALTERNATE</span><span class="body"><span class="tag t-tram">109</span> reaches Box Hill; walk Glenferrie↔Hawthorn. Doncaster also via <span class="tag t-bus">905/906</span>.</span></div>
+      <div class="lane l-skip"><span class="label">SKIP IF</span><span class="body"><strong>Doncaster is the bail candidate</strong> — no train, bus-dependent. If next Doncaster bus is &gt;15 min, skip and bank Box Hill + Glenferrie.</span></div>
+      <div class="hops">
+        <div class="hops-title">Internal hops · if you miss one →</div>
+        <div class="hop"><span class="leg">Box Hill ▸ Doncaster <span class="mode">907/903 bus</span></span><span class="miss"><b>Bus &gt;15 min?</b> Trigger the skip — bank Box Hill, move to Glenferrie. Don't wait on a bus-only stop.</span></div>
+        <div class="hop"><span class="leg">Doncaster ▸ Box Hill ▸ Glenferrie <span class="mode">bus + train</span></span><span class="miss">Return bus to Box Hill, then any Lilydale/Belgrave inbound — trunk frequent.</span></div>
+        <div class="hop"><span class="leg">Glenferrie ▸ exit <span class="mode">903 bus / train</span></span><span class="miss"><b>903 north not lined up?</b> Train to city, then Mernda line — slower fallback to ⑤.</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4 -->
+  <div class="cluster">
+    <div class="c-head"><span class="id">④ Southeast</span><span class="pts">3–4 councils · ~90 min</span></div>
+    <div class="c-body">
+      <div class="doors">
+        <div class="door in"><span class="dlabel">ENTER AT ▸</span>Dandenong — from city (Metro Tunnel) or 901 from Knox/②.</div>
+        <div class="door out"><span class="dlabel">▸ EXIT TO</span>Caulfield → train to city; from there tram to ① leftovers or train to <b>⑤</b>.</div>
+      </div>
+      <div class="councils"><b>Gr. Dandenong</b> <span class="target">Dandenong</span> · <b>Monash</b> <span class="target">Clayton</span> · <b>Glen Eira</b> <span class="target">Caulfield</span> · <b>Bayside</b> <span class="target">Brighton</span></div>
+      <div class="lane l-prim"><span class="label">PRIMARY</span><span class="body"><span class="tag t-rail">Cranbourne/Pakenham</span> to Dandenong FIRST → Clayton → Caulfield → branch <span class="tag t-rail">Sandringham</span> to Brighton.</span></div>
+      <div class="lane l-alt"><span class="label">ALTERNATE</span><span class="body">Reach from Cluster ② via <span class="tag t-bus">901</span> (Ringwood→Dandenong, no city reset). <span class="tag t-bus">902</span> covers Clayton/Glen Waverley.</span></div>
+      <div class="lane l-skip"><span class="label">SKIP IF</span><span class="body">Brighton is the tail — Sandringham branch is ~20 min frequency. If it doesn't line up, drop it and keep the 3 trunk councils.</span></div>
+      <div class="hops">
+        <div class="hops-title">Internal hops · if you miss one →</div>
+        <div class="hop"><span class="leg">Dandenong ▸ Clayton <span class="mode">Cranbourne/Pakenham</span></span><span class="miss">Two lines share this trunk → frequent. Miss one, the other's close behind.</span></div>
+        <div class="hop"><span class="leg">Clayton ▸ Caulfield <span class="mode">same trunk</span></span><span class="miss"><b>Gap?</b> 902 bus also links Clayton/Glen Waverley laterally if you need to step off.</span></div>
+        <div class="hop"><span class="leg">Caulfield ▸ Brighton <span class="mode">Sandringham branch</span></span><span class="miss"><b>Branch &gt;20 min?</b> Skip Brighton (per trigger), or bus 600/922 down to the bay.</span></div>
+        <div class="hop"><span class="leg">▸ exit <span class="mode">902 bus / train</span></span><span class="miss">902 up to Box Hill for ③, or train to city to re-launch.</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 5 -->
+  <div class="cluster">
+    <div class="c-head"><span class="id">⑤ North Spine</span><span class="pts">3–4 councils · ~90 min · 903 critical</span></div>
+    <div class="c-body">
+      <div class="doors">
+        <div class="door in"><span class="dlabel">ENTER AT ▸</span>Mernda train to Thomastown, OR 903 in from Box Hill ③.</div>
+        <div class="door out"><span class="dlabel">▸ EXIT TO</span>Essendon → 903 west to <b>⑥</b>, OR tram/train back to city.</div>
+      </div>
+      <div class="councils"><b>Whittlesea</b> <span class="target">Thomastown</span> · <b>Darebin</b> <span class="target">Preston</span> · <b>Moonee Valley</b> <span class="target">Essendon</span> · <b>Merri-bek</b> <span class="target">Brunswick</span></div>
+      <div class="lane l-prim"><span class="label">PRIMARY</span><span class="body"><span class="tag t-rail">Mernda</span> to Thomastown FIRST → Preston → <span class="tag t-bus">903</span> across to Essendon. Brunswick via <span class="tag t-tram">19</span> or Upfield.</span></div>
+      <div class="lane l-alt"><span class="label">ALTERNATE</span><span class="body"><span class="tag t-tram">11/86</span> reach Preston; <span class="tag t-tram">19</span> down Sydney Rd does Brunswick; <span class="tag t-rail">Craigieburn</span> for Essendon.</span></div>
+      <div class="lane l-skip"><span class="label">SKIP IF</span><span class="body">If the 903 between Preston→Essendon is &gt;25 min, take Brunswick (close, frequent trams) and skip Essendon rather than wait.</span></div>
+      <div class="hops">
+        <div class="hops-title">Internal hops · if you miss one →</div>
+        <div class="hop"><span class="leg">city/Box Hill ▸ Thomastown <span class="mode">Mernda / 903</span></span><span class="miss"><b>Mernda gap?</b> Far-end is ~20 min — if &gt;25, start at Preston and skip Thomastown.</span></div>
+        <div class="hop"><span class="leg">Thomastown ▸ Preston <span class="mode">Mernda train</span></span><span class="miss">Inbound trunk, frequent. Or 11/86 tram parallels St Georges Rd.</span></div>
+        <div class="hop"><span class="leg">Preston ▸ Essendon <span class="mode">903 bus</span></span><span class="miss"><b>903 &gt;25 min?</b> Skip Essendon, swing to Brunswick (19 tram, every ~10) instead.</span></div>
+        <div class="hop"><span class="leg">▸ Brunswick ▸ exit <span class="mode">19 tram / Upfield</span></span><span class="miss">19 tram down Sydney Rd; or Upfield train. Exit: 903 west to ⑥.</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 6 -->
+  <div class="cluster">
+    <div class="c-head"><span class="id">⑥ West + Hume</span><span class="pts">2–3 councils · ~75 min · only if ahead</span></div>
+    <div class="c-body">
+      <div class="doors">
+        <div class="door in"><span class="dlabel">ENTER AT ▸</span>Sunbury train to St Albans, OR 903 in from Essendon ⑤.</div>
+        <div class="door out"><span class="dlabel">▸ EXIT TO</span>Footscray → fast train back to city (3 lines) to bank/finish.</div>
+      </div>
+      <div class="councils"><b>Brimbank</b> <span class="target">St Albans</span> · <b>Maribyrnong</b> <span class="target">Footscray</span> · <b>Hume</b> <span class="target">Upfield</span></div>
+      <div class="lane l-prim"><span class="label">PRIMARY</span><span class="body"><span class="tag t-rail">Sunbury</span> to St Albans FIRST → back to Footscray (3 lines = frequent). Upfield is a separate line.</span></div>
+      <div class="lane l-alt"><span class="label">ALTERNATE</span><span class="body"><span class="tag t-bus">903</span> from Sunshine; <span class="tag t-tram">82</span> for Footscray; <span class="tag t-rail">Werribee/Williamstown</span> also hit Footscray.</span></div>
+      <div class="lane l-skip"><span class="label">SKIP IF</span><span class="body"><strong>Hume/Upfield is the weakest link</strong> — own line, infrequent, away from the others. Skip it unless you're well ahead of schedule.</span></div>
+      <div class="hops">
+        <div class="hops-title">Internal hops · if you miss one →</div>
+        <div class="hop"><span class="leg">Essendon/city ▸ St Albans <span class="mode">Sunbury / 903</span></span><span class="miss"><b>Sunbury gap?</b> V/Line trains also call near here; or 903 from Sunshine.</span></div>
+        <div class="hop"><span class="leg">St Albans ▸ Footscray <span class="mode">Sunbury train</span></span><span class="miss">3 lines converge at Footscray — inbound is very frequent. Or tram 82.</span></div>
+        <div class="hop"><span class="leg">Footscray ▸ Upfield <span class="mode">via city + Upfield line</span></span><span class="miss"><b>Awkward link — this is the skip candidate.</b> If it needs a city reset + a &gt;15-min wait, drop Hume.</span></div>
+        <div class="hop"><span class="leg">▸ exit <span class="mode">train to city</span></span><span class="miss">Footscray → fast inbound to bank and protect the area bonus.</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 7 -->
+  <div class="cluster">
+    <div class="c-head"><span class="id">⑦ Outliers</span><span class="pts">3 councils · expensive · last resort</span></div>
+    <div class="c-body">
+      <div class="doors">
+        <div class="door in"><span class="dlabel">ENTER AT ▸</span>Only as a detour: Ivanhoe off a north run; Kingston off a Frankston run.</div>
+        <div class="door out"><span class="dlabel">▸ EXIT TO</span>Back to nearest hub. Don't chain these — grab one, return.</div>
+      </div>
+      <div class="councils"><b>Banyule</b> <span class="target">Ivanhoe</span> · <b>Kingston</b> <span class="target">beach station</span> · <b>Melton</b> <span class="target">riddle stop</span></div>
+      <div class="lane l-prim"><span class="label">PRIMARY</span><span class="body">Ivanhoe <span class="tag t-rail">Hurstbridge</span>; Kingston <span class="tag t-rail">Frankston</span> (a bay-side station); Melton <span class="tag t-rail">V/Line</span> far west.</span></div>
+      <div class="lane l-alt"><span class="label">ALTERNATE</span><span class="body">Ivanhoe pairs naturally if you're doing the north (shares track to Clifton Hill). Kingston pairs with a Frankston-line run.</span></div>
+      <div class="lane l-skip"><span class="label">SKIP IF</span><span class="body"><strong>Default = skip all three.</strong> Melton (V/Line, far) and Kingston (off every other cluster) are time sinks. Only grab Ivanhoe if a north run puts you next to it.</span></div>
+    </div>
+  </div>
+
+  <!-- TIME BUDGET -->
+  <h2>The clock test</h2>
+  <div class="h2note">// the single failure mode you care about is time bleed — check yourself against this</div>
+  <table class="timing">
+    <tr><th>By this time</th><th>You should have</th><th>If behind →</th></tr>
+    <tr><td>10:30</td><td>Cluster ① done (4–5)</td><td>Go straight to ② anyway</td></tr>
+    <tr><td>12:30</td><td>① + ② + ③ (9–11)</td><td>Skip ③ Doncaster, push to ④</td></tr>
+    <tr><td>13:00</td><td>Lunch (mandatory 30)</td><td>—</td></tr>
+    <tr><td>15:00</td><td>+ Cluster ④ (12–15)</td><td>Skip ⑤ far-end, cherry-pick</td></tr>
+    <tr><td>16:30</td><td>Banking + most-area bonus</td><td>Stop chasing, lock what's near</td></tr>
+  </table>
+
+  <!-- INTER-CLUSTER TRANSFERS -->
+  <h2>Cluster-to-cluster: the optimal chain</h2>
+  <div class="h2note">// the transfers BETWEEN clusters, each with a primary, an alternate, and a fail-over</div>
+
+  <p>The whole route is only as strong as the links <em>between</em> clusters — a jam here is worse than one inside a cluster, because you're stranded with no challenge to do while you wait. There are six live transfer corridors. The optimal chain uses the orbital buses to avoid city resets; the alternates fall back to rail-through-city when an orbital doesn't line up.</p>
+
+  <div class="ribbon">
+    <span class="node">① Core</span><span class="ar">→</span>
+    <span class="node">② Far East</span><span class="ar">→</span>
+    <span class="opt">901</span><span class="ar">→</span>
+    <span class="node">④ SE</span><span class="ar">→</span>
+    <span class="node">③ East Mid</span><span class="ar">→</span>
+    <span class="opt">903</span><span class="ar">→</span>
+    <span class="node">⑤ North</span><span class="ar">→</span>
+    <span class="opt">903</span><span class="ar">→</span>
+    <span class="node">⑥ West</span>
+  </div>
+  <p class="t" style="font-family:'Space Mono',monospace;font-size:12px;color:#857e6d;">Optimal order differs from numeric order: doing ④ before ③ lets the 901 carry you Ringwood→Dandenong, then you climb back up through the east-middle and launch north on the 903. ⑦ outliers are detours off whichever chain passes nearest.</p>
+
+  <!-- corridor: 1 to 2 -->
+  <div class="corr corr-best">
+    <div class="corr-head"><span class="seg">①→②</span> Core to Far East</div>
+    <div class="corr-body">
+      <div class="corr-lane p"><span class="clab">PRIMARY</span><span class="cbody"><span class="tag t-rail">Lilydale/Belgrave</span> from Richmond, straight out to Mooroolbark. <span class="t">~45 min · trunk doubled, frequent</span></span></div>
+      <div class="corr-lane a"><span class="clab">ALTERNATE</span><span class="cbody">Any eastern-group train to Ringwood, start the cluster there instead of Mooroolbark.</span></div>
+      <div class="corr-lane f"><span class="clab">FAIL-OVER</span><span class="cbody">Disruption east? Flip the whole day: do ⑤ North (Mernda) first, come back to the east later.</span></div>
+    </div>
+  </div>
+
+  <!-- corridor: 2 to 4 -->
+  <div class="corr corr-best">
+    <div class="corr-head"><span class="seg">②→④</span> Far East to Southeast <span style="font-family:'Space Mono';font-size:11px;font-weight:400;">· the key shortcut</span></div>
+    <div class="corr-body">
+      <div class="corr-lane p"><span class="clab">PRIMARY</span><span class="cbody"><span class="tag t-bus">901</span> Ringwood → Knox → Dandenong. No city reset — this is the move that makes the arc work. <span class="t">~35–45 min · every 15–30</span></span></div>
+      <div class="corr-lane a"><span class="clab">ALTERNATE</span><span class="cbody">If next 901 is &gt;25 min: <span class="tag t-rail">train</span> back to Richmond → Cranbourne/Pakenham out to Dandenong. Slower but frequent.</span></div>
+      <div class="corr-lane f"><span class="clab">FAIL-OVER</span><span class="cbody">Both stalled? Skip ④ for now, go ②→③ (east-middle is right there) and pick up ④ via the city later.</span></div>
+    </div>
+  </div>
+
+  <!-- corridor: 4 to 3 -->
+  <div class="corr">
+    <div class="corr-head"><span class="seg">④→③</span> Southeast to East Middle</div>
+    <div class="corr-body">
+      <div class="corr-lane p"><span class="clab">PRIMARY</span><span class="cbody"><span class="tag t-bus">902</span> green orbital links Glen Waverley/Clayton up to Nunawading→Box Hill. <span class="t">stays out of the city</span></span></div>
+      <div class="corr-lane a"><span class="clab">ALTERNATE</span><span class="cbody"><span class="tag t-rail">Caulfield</span> → city → <span class="tag t-rail">Lilydale/Belgrave</span> out to Box Hill. Reliable, ~frequent.</span></div>
+      <div class="corr-lane f"><span class="clab">FAIL-OVER</span><span class="cbody">Tight on time? Skip ③ Doncaster (the bus-only one) and just tag Box Hill off the 902, then go north.</span></div>
+    </div>
+  </div>
+
+  <!-- corridor: 3 to 5 -->
+  <div class="corr corr-best">
+    <div class="corr-head"><span class="seg">③→⑤</span> East Middle to North</div>
+    <div class="corr-body">
+      <div class="corr-lane p"><span class="clab">PRIMARY</span><span class="cbody"><span class="tag t-bus">903</span> red orbital, Box Hill → Preston straight across the top. <span class="t">the north workhorse · every 15</span></span></div>
+      <div class="corr-lane a"><span class="clab">ALTERNATE</span><span class="cbody"><span class="tag t-rail">Glenferrie</span> → city → <span class="tag t-rail">Mernda</span> out to Preston/Thomastown.</span></div>
+      <div class="corr-lane f"><span class="clab">FAIL-OVER</span><span class="cbody">903 down? Hurstbridge train also climbs NE — grab Ivanhoe (⑦) en route as a consolation council.</span></div>
+    </div>
+  </div>
+
+  <!-- corridor: 5 to 6 -->
+  <div class="corr">
+    <div class="corr-head"><span class="seg">⑤→⑥</span> North to West</div>
+    <div class="corr-body">
+      <div class="corr-lane p"><span class="clab">PRIMARY</span><span class="cbody"><span class="tag t-bus">903</span> continues Essendon → Sunshine, dropping you onto the Sunbury line for St Albans. <span class="t">one bus, no reset</span></span></div>
+      <div class="corr-lane a"><span class="clab">ALTERNATE</span><span class="cbody"><span class="tag t-rail">Craigieburn</span> from Essendon → city → <span class="tag t-rail">Sunbury</span> out. Or tram 82 Footscray-ward.</span></div>
+      <div class="corr-lane f"><span class="clab">FAIL-OVER</span><span class="cbody">Out of time (it's past 15:00)? Skip ⑥ entirely — it's the lowest-yield cluster. Bank and protect the area bonus.</span></div>
+    </div>
+  </div>
+
+  <!-- corridor: any to city -->
+  <div class="corr">
+    <div class="corr-head" style="background:var(--ink)"><span class="seg" style="color:var(--ink)">ANY→HUB</span> The universal bail</div>
+    <div class="corr-body">
+      <div class="corr-lane p"><span class="clab">PRIMARY</span><span class="cbody">Every cluster sits on a line that runs <span class="tag t-rail">back to the city loop</span>. When in doubt, ride inbound — you're never more than one train from a hub with onward options.</span></div>
+      <div class="corr-lane a"><span class="clab">ALTERNATE</span><span class="cbody">Richmond is the master interchange (5 lines) — bail to there, not Flinders St, to re-launch fastest.</span></div>
+      <div class="corr-lane f"><span class="clab">FAIL-OVER</span><span class="cbody">Total gridlock on a line: the nearest orbital (901/902/903) almost always parallels it — step sideways to the next radial line and continue.</span></div>
+    </div>
+  </div>
+
+  <div class="strip dark"><b>TRANSFER RULE:</b> &nbsp;Check the onward connection on PTV <em>before</em> you finish the last challenge in a cluster — so you walk off knowing which door you're taking, not deciding on the platform.</div>
+
+  <!-- MICRO RULE -->
+  <h2>At every stop</h2>
+  <div class="h2note">// the 10-second decision when a challenge ends</div>
+  <div class="rules">
+    <div class="rrow"><span class="when">&lt; 5 MIN</span><span class="do"><strong>Sprint</strong> for the service.</span></div>
+    <div class="rrow"><span class="when">5–12 MIN</span><span class="do">Walk over, pace the challenge to land just before it. Trams/trunk — relax.</span></div>
+    <div class="rrow"><span class="when">&gt; 15 MIN</span><span class="do"><strong>Don't wait.</strong> Take an orbital, walk to the next target, or trigger the cluster's SKIP.</span></div>
+    <div class="rrow"><span class="when">LAST IN CLUSTER</span><span class="do">Ask: does this one stop cost more than the whole next cluster's first council? If yes — <strong>skip it.</strong></span></div>
+  </div>
+
+  <div class="strip"><b>THE SKIP MINDSET:</b> &nbsp;A skipped council is cheaper than a missed cluster. When in doubt, bank what's locked and keep moving.</div>
+
+  <footer>
+    CLUSTER PLAN v2 · modes free until 31 May 2026, half-price after · confirm live times on PTV before each leg · skip triggers beat completeness · bring a power bank
+  </footer>
+
+</div>
+</body>
+</html>
