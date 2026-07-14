@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Council Challenge — Map Navigator</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Archivo+Black&family=Space+Mono:wght@400;700&family=Barlow+Condensed:wght@500;600;700&display=swap');
+  :root{
+    --ink:#0e0e10;--paper:#f4f1e9;--rail:#1b3a8f;--tram:#0e8a52;--bus:#e0511c;
+    --warn:#c0102b;--go:#0e8a52;--line:#cfc8b6;--shade:#e9e4d6;
+    --locked:#0e8a52;--here:#e0511c;--open:#ffffff;--skip:#b5afa0;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+  html{-webkit-text-size-adjust:100%;}
+  body{font-family:'Barlow Condensed',sans-serif;background:var(--paper);color:var(--ink);font-size:18px;line-height:1.3;}
+
+  header{background:var(--ink);color:var(--paper);padding:11px 14px;display:flex;justify-content:space-between;align-items:center;}
+  .htitle{font-family:'Archivo Black';font-size:16px;text-transform:uppercase;letter-spacing:-.4px;}
+  .score{font-family:'Space Mono',monospace;font-weight:700;font-size:12px;background:var(--bus);color:#fff;padding:4px 10px;border-radius:20px;}
+
+  /* legend */
+  .legend{display:flex;gap:12px;padding:7px 14px;background:#1c1c20;color:#cdc8bb;font-family:'Space Mono',monospace;font-size:10px;align-items:center;flex-wrap:wrap;}
+  .legend span{display:flex;align-items:center;gap:4px;}
+  .dot{width:10px;height:10px;border-radius:50%;border:1.5px solid #000;display:inline-block;}
+
+  /* map */
+  .mapwrap{width:100%;background:linear-gradient(160deg,#eceadf,#e3dfd0);border-bottom:3px solid var(--ink);overflow:hidden;}
+  svg{width:100%;height:auto;display:block;touch-action:manipulation;}
+  .edge{stroke:var(--line);stroke-width:2.5;}
+  .edge.rail{stroke:#b9c0d6;} .edge.active{stroke:var(--bus);stroke-width:3.5;stroke-dasharray:6 4;}
+  .node circle{stroke:#0e0e10;stroke-width:2;cursor:pointer;transition:.12s;}
+  .node text{font-family:'Space Mono',monospace;font-weight:700;font-size:8.5px;fill:#0e0e10;pointer-events:none;}
+  .node .sub{font-size:7px;fill:#6c6657;font-weight:400;}
+  .node.here circle{fill:var(--here);}
+  .node.locked circle{fill:var(--locked);}
+  .node.open circle{fill:#fff;}
+  .node.skip circle{fill:var(--skip);}
+  .node.cand circle{stroke:var(--bus);stroke-width:3.5;}
+  .here-ring{fill:none;stroke:var(--here);stroke-width:2;opacity:.5;}
+
+  /* detail panel */
+  .panel{padding:12px 14px 90px;}
+  .here-now{font-family:'Space Mono',monospace;font-size:11px;color:#6c6657;text-transform:uppercase;letter-spacing:1px;}
+  .here-name{font-family:'Archivo Black';font-size:22px;text-transform:uppercase;line-height:1;margin:2px 0 2px;}
+  .here-c{font-size:15px;color:var(--tram);font-weight:600;}
+
+  .lockbtn{display:block;width:100%;border:none;padding:14px;font-family:'Archivo Black';font-size:16px;text-transform:uppercase;letter-spacing:.5px;cursor:pointer;margin-top:10px;color:#fff;background:var(--go);}
+  .lockbtn:active{opacity:.85;}
+  .skipbtn{display:block;width:100%;border:none;padding:11px;font-family:'Space Mono';font-weight:700;font-size:13px;text-transform:uppercase;cursor:pointer;margin-top:7px;color:#fff;background:#8a8578;}
+
+  h2{font-family:'Archivo Black';font-size:14px;text-transform:uppercase;letter-spacing:-.2px;margin:18px 0 7px;}
+  .note{font-family:'Space Mono',monospace;font-size:11px;color:#6c6657;margin-bottom:8px;}
+
+  .opt{display:block;width:100%;text-align:left;border:2px solid var(--ink);background:#fff;margin:8px 0;padding:0;cursor:pointer;box-shadow:3px 3px 0 var(--ink);font-family:inherit;}
+  .opt:active{box-shadow:1px 1px 0 var(--ink);transform:translate(2px,2px);}
+  .opt.rec{border-color:var(--go);}
+  .opt-top{display:flex;justify-content:space-between;align-items:center;padding:9px 12px;border-bottom:1px dashed var(--line);}
+  .opt-name{font-family:'Archivo Black';font-size:16px;text-transform:uppercase;letter-spacing:-.3px;}
+  .opt-name .c{display:block;font-family:'Space Mono';font-size:10px;font-weight:700;color:#6c6657;text-transform:uppercase;margin-top:1px;}
+  .badge{font-family:'Space Mono',monospace;font-size:9px;font-weight:700;text-transform:uppercase;padding:3px 6px;border-radius:3px;color:#fff;white-space:nowrap;}
+  .b-rec{background:var(--go);}.b-far{background:var(--warn);}.b-area{background:var(--bus);}.b-skip{background:#6c6657;}
+  .opt-body{padding:8px 12px;}
+  .opt-route{font-size:15px;}
+  .tag{font-family:'Space Mono',monospace;font-size:10px;font-weight:700;color:#fff;padding:1px 6px;border-radius:3px;}
+  .t-rail{background:var(--rail);}.t-tram{background:var(--tram);}.t-bus{background:var(--bus);}
+  .opt-miss{display:block;font-family:'Space Mono',monospace;font-size:11px;color:#857e6d;margin-top:5px;}
+  .opt-miss b{color:var(--warn);}
+
+  .strip{padding:10px 13px;margin:11px 0;font-weight:600;font-size:14px;font-family:'Space Mono',monospace;}
+  .strip.dark{background:var(--ink);color:var(--paper);}
+
+  .ctrls{display:flex;gap:7px;margin-top:14px;}
+  .ctrl{flex:1;border:2px solid var(--ink);background:#fff;padding:9px;font-family:'Space Mono',monospace;font-weight:700;font-size:11px;text-transform:uppercase;cursor:pointer;}
+  .ctrl:active{background:var(--shade);}
+</style>
+</head>
+<body>
+
+<header>
+  <span class="htitle">Map Navigator</span>
+  <span class="score" id="score">0</span>
+</header>
+<div class="legend">
+  <span><i class="dot" style="background:var(--here)"></i>You</span>
+  <span><i class="dot" style="background:var(--locked)"></i>Locked</span>
+  <span><i class="dot" style="background:#fff"></i>Open</span>
+  <span><i class="dot" style="background:var(--skip)"></i>Skipped</span>
+  <span><i class="dot" style="background:#fff;border-color:var(--bus);border-width:2.5px"></i>Suggested next</span>
+</div>
+
+<div class="mapwrap" id="mapwrap"></div>
+
+<div class="panel">
+  <div id="detail"></div>
+  <div class="ctrls">
+    <button class="ctrl" onclick="undo()">↶ Undo</button>
+    <button class="ctrl" onclick="resetAll()">Reset</button>
+  </div>
+</div>
+
+<script>
+/* node positions: x,y on a 360x440 canvas, laid out ROUGHLY geographically
+   (north=top, east=right, the bay at bottom-left). Not to scale — a schematic. */
+const N = {
+  /* inner / city */
+  richmond: {x:172,y:248,name:"Richmond",  c:"Melbourne + Yarra", dbl:true},
+  sthmelb:  {x:150,y:286,name:"Sth Melb",  c:"Port Phillip"},
+  armadale: {x:178,y:300,name:"Armadale",  c:"Stonnington"},
+  brunswick:{x:150,y:178,name:"Brunswick", c:"Merri-bek"},
+  /* east */
+  glenferrie:{x:212,y:240,name:"Glenferrie",c:"Boroondara"},
+  boxhill:  {x:250,y:232,name:"Box Hill",  c:"Whitehorse"},
+  doncaster:{x:248,y:198,name:"Doncaster", c:"Manningham"},
+  ringwood: {x:312,y:226,name:"Ringwood",  c:"Maroondah"},
+  mooroolbark:{x:336,y:210,name:"Mooroolbark",c:"Yarra Ranges",area:true},
+  bayswater:{x:312,y:258,name:"Bayswater", c:"Knox"},
+  /* southeast */
+  caulfield:{x:204,y:300,name:"Caulfield", c:"Glen Eira"},
+  clayton:  {x:256,y:316,name:"Clayton",   c:"Monash"},
+  dandenong:{x:306,y:330,name:"Dandenong", c:"Gr. Dandenong",area:true},
+  brighton: {x:172,y:340,name:"Brighton",  c:"Bayside"},
+  /* north */
+  preston:  {x:168,y:150,name:"Preston",   c:"Darebin"},
+  thomastown:{x:178,y:108,name:"Thomastown",c:"Whittlesea",area:true},
+  upfield:  {x:138,y:120,name:"Upfield",   c:"Hume",area:true},
+  essendon: {x:110,y:170,name:"Essendon",  c:"Moonee Valley"},
+  ivanhoe:  {x:200,y:178,name:"Ivanhoe",   c:"Banyule"},
+  /* west */
+  footscray:{x:92,y:230,name:"Footscray",  c:"Maribyrnong"},
+  stalbans: {x:58,y:188,name:"St Albans",  c:"Brimbank"},
+};
+
+/* edges to draw (visual lines between nodes) */
+const EDGES = [
+  ['sthmelb','armadale'],['armadale','richmond'],['richmond','sthmelb'],
+  ['richmond','glenferrie'],['glenferrie','boxhill'],['boxhill','ringwood'],
+  ['ringwood','mooroolbark'],['ringwood','bayswater'],['boxhill','doncaster'],
+  ['richmond','caulfield'],['caulfield','clayton'],['clayton','dandenong'],
+  ['caulfield','brighton'],['bayswater','dandenong'],
+  ['richmond','brunswick'],['brunswick','preston'],['preston','thomastown'],
+  ['preston','essendon'],['brunswick','upfield'],['preston','ivanhoe'],
+  ['essendon','footscray'],['footscray','stalbans'],['glenferrie','preston'],
+];
+
+/* onward options from each node */
+const NEXT = {
+  START:[{to:'sthmelb',route:'<span class="tag t-tram">96/12</span> over the river, ~10 min',miss:'Either tram, same corridor.',rec:true}],
+  sthmelb:[{to:'armadale',route:'<span class="tag t-tram">6</span> down Dandenong Rd, ~21 min',miss:'<b>&gt;12 min? </b>City + Frankston train.',rec:true}],
+  armadale:[{to:'richmond',route:'<span class="tag t-rail">Frankston</span> up — lands ON Melbourne target',miss:'Frankston/Cran/Pakenham all run it.',rec:true}],
+  richmond:[
+    {to:'mooroolbark',route:'<span class="tag t-rail">Lilydale</span> to the FAR end first',miss:'<b>&gt;25 min? Skip</b>, start Ringwood.',rec:true,far:true},
+    {to:'thomastown',route:'<span class="tag t-rail">Mernda</span> north (Playbook B)',miss:'<b>&gt;25 min? Start Preston.</b>',area:true},
+    {to:'dandenong',route:'<span class="tag t-rail">Metro Tunnel</span> SE (Playbook C)',miss:'Two lines = frequent.',area:true},
+    {to:'brunswick',route:'<span class="tag t-tram">19</span> up Sydney Rd',miss:'Or Upfield line.'},
+  ],
+  mooroolbark:[{to:'ringwood',route:'<span class="tag t-rail">Lilydale</span> back 2 stops',miss:'Trunk doubled — ~10 min.',rec:true}],
+  ringwood:[
+    {to:'bayswater',route:'<span class="tag t-rail">Belgrave</span> branch, 1 stop',miss:'<b>&gt;15 min? 901 bus.</b>',rec:true},
+    {to:'dandenong',route:'<span class="tag t-bus">901</span> south — key shortcut, no city reset',miss:'<b>&gt;25 min?</b> Train via Richmond.',area:true},
+    {to:'boxhill',route:'<span class="tag t-rail">Lilydale</span> in toward city',miss:'Frequent trunk.'},
+  ],
+  bayswater:[
+    {to:'dandenong',route:'<span class="tag t-bus">901</span> south',miss:'<b>&gt;25 min?</b> Via Ringwood.',rec:true,area:true},
+    {to:'boxhill',route:'Via Ringwood, <span class="tag t-rail">Lilydale</span> in',miss:'Frequent.'},
+  ],
+  dandenong:[{to:'clayton',route:'<span class="tag t-rail">Cran/Pakenham</span> toward city',miss:'Two lines = frequent.',rec:true}],
+  clayton:[{to:'caulfield',route:'<span class="tag t-rail">Cran/Pakenham</span> trunk',miss:'3 lines at Caulfield.',rec:true}],
+  caulfield:[
+    {to:'brighton',route:'<span class="tag t-rail">Sandringham</span> to the bay',miss:'<b>&gt;20 min? Skip</b>, or bus 600.',far:true},
+    {to:'boxhill',route:'<span class="tag t-bus">902</span> up to Box Hill (no reset)',miss:'Or train via city.',rec:true},
+    {to:'richmond',route:'<span class="tag t-rail">train</span> back to city hub',miss:'Very frequent.'},
+  ],
+  brighton:[{to:'boxhill',route:'Caulfield → <span class="tag t-bus">902</span> to Box Hill',miss:'Or via city.',rec:true}],
+  boxhill:[
+    {to:'doncaster',route:'<span class="tag t-bus">907/903</span> while east',miss:'<b>Bus &gt;15 min? SKIP.</b>',skip:true},
+    {to:'glenferrie',route:'<span class="tag t-rail">Lilydale</span> in toward city',miss:'Frequent. Or walk.',rec:true},
+  ],
+  doncaster:[{to:'glenferrie',route:'Bus to Box Hill → <span class="tag t-rail">train</span> in',miss:'Frequent inbound.',rec:true}],
+  glenferrie:[
+    {to:'preston',route:'<span class="tag t-bus">903</span> across the top',miss:'<b>903 down?</b> City → Mernda.',rec:true},
+    {to:'richmond',route:'<span class="tag t-rail">train</span> in to city hub',miss:'Frequent.'},
+  ],
+  thomastown:[{to:'preston',route:'<span class="tag t-rail">Mernda</span> back toward city',miss:'Trunk. Or 11/86 tram.',rec:true}],
+  preston:[
+    {to:'essendon',route:'<span class="tag t-bus">903</span> west',miss:'<b>&gt;25 min? Skip</b>, go Brunswick.',rec:true},
+    {to:'brunswick',route:'<span class="tag t-tram">19</span> / short hop',miss:'Frequent trams.'},
+    {to:'ivanhoe',route:'<span class="tag t-rail">Mernda/Hurstbridge</span> share track NE',miss:'Grab if passing.'},
+  ],
+  essendon:[
+    {to:'stalbans',route:'<span class="tag t-bus">903</span> → Sunshine → <span class="tag t-rail">Sunbury</span>',miss:'Or Craigieburn via city.',rec:true},
+    {to:'footscray',route:'Toward <span class="tag t-rail">Sunbury</span> line',miss:'3 lines at Footscray.'},
+  ],
+  brunswick:[
+    {to:'upfield',route:'<span class="tag t-rail">Upfield</span> line north',miss:'<b>Infrequent — skip if &gt;15.</b>',far:true},
+    {to:'preston',route:'Cross to <span class="tag t-rail">Mernda</span>/903',miss:'Or 11/86 tram.'},
+  ],
+  stalbans:[{to:'footscray',route:'<span class="tag t-rail">Sunbury</span> back in',miss:'3 lines — frequent. Or tram 82.',rec:true}],
+  footscray:[
+    {to:'upfield',route:'Via city + <span class="tag t-rail">Upfield</span>',miss:'<b>Awkward — skip Hume if reset needed.</b>',skip:true},
+    {to:'richmond',route:'<span class="tag t-rail">train</span> in to bank',miss:'Fast inbound.'},
+  ],
+  upfield:[{to:'footscray',route:'Via city to <span class="tag t-rail">Sunbury</span>',miss:'Frequent.'}],
+  ivanhoe:[{to:'preston',route:'<span class="tag t-rail">train</span> via Clifton Hill',miss:'Frequent.'},{to:'richmond',route:'<span class="tag t-rail">Hurstbridge</span> in to hub',miss:'Frequent.'}],
+};
+
+let state={at:null,cap:{},hist:[]};
+
+function countLocked(){let n=0;for(const k in state.cap){if(state.cap[k]==='locked')n+=N[k]&&N[k].dbl?2:1;}return n;}
+
+function candidates(){
+  if(state.at===null) return ['sthmelb'];
+  return (NEXT[state.at]||[]).filter(o=>state.cap[o.to]!=='locked').map(o=>o.to);
+}
+
+function drawMap(){
+  const cands=candidates();
+  let svg=`<svg viewBox="0 0 360 440" xmlns="http://www.w3.org/2000/svg">`;
+  // edges
+  EDGES.forEach(([a,b])=>{
+    const active = (state.at===a&&cands.includes(b))||(state.at===b&&cands.includes(a));
+    svg+=`<line class="edge ${active?'active':'rail'}" x1="${N[a].x}" y1="${N[a].y}" x2="${N[b].x}" y2="${N[b].y}"/>`;
+  });
+  // nodes
+  for(const k in N){
+    const n=N[k];
+    let cls='open';
+    if(state.at===k)cls='here';
+    else if(state.cap[k]==='locked')cls='locked';
+    else if(state.cap[k]==='skipped')cls='skip';
+    const cand=cands.includes(k)?'cand':'';
+    const r=n.dbl?9:7;
+    if(state.at===k)svg+=`<circle class="here-ring" cx="${n.x}" cy="${n.y}" r="${r+5}"/>`;
+    svg+=`<g class="node ${cls} ${cand}" onclick="tapNode('${k}')">
+      <circle cx="${n.x}" cy="${n.y}" r="${r}"/>
+      <text x="${n.x}" y="${n.y-r-3}" text-anchor="middle">${n.name}</text>
+    </g>`;
+  }
+  svg+=`</svg>`;
+  document.getElementById('mapwrap').innerHTML=svg;
+}
+
+function tapNode(k){
+  // tapping your current node does nothing; tapping a candidate goes there;
+  // tapping any other node = manual jump (plan changed)
+  if(k===state.at) return;
+  goTo(k);
+}
+
+function render(){
+  document.getElementById('score').textContent=countLocked()+' locked';
+  drawMap();
+  const d=document.getElementById('detail');
+
+  if(state.at===null){
+    d.innerHTML=`<div class="here-now">Start of day</div>
+    <div class="here-name">The Sweep</div>
+    <div class="here-c">Tap South Melb on the map, or the button below</div>
+    <div class="strip dark">Sweep: Flinders → Sth Melb → Armadale → Richmond, then Melbourne at 10:00 sharp.</div>
+    <button class="lockbtn" onclick="goTo('sthmelb')">▶ Begin — head to South Melbourne</button>`;
+    return;
+  }
+
+  const n=N[state.at];
+  let h=`<div class="here-now">You are at</div>
+    <div class="here-name">${n.name}</div>
+    <div class="here-c">${n.c}${n.dbl?' · 2 councils!':''}</div>`;
+
+  if(state.cap[state.at]!=='locked'&&state.cap[state.at]!=='skipped'){
+    h+=`<button class="lockbtn" onclick="cap('${state.at}')">✓ ${n.c} — CAPTURED</button>
+        <button class="skipbtn" onclick="skp('${state.at}')">✕ Skip (veto / too slow)</button>`;
+  } else if(state.cap[state.at]==='locked'){
+    h+=`<div class="strip dark" style="background:var(--go)">✓ Locked. Where next?</div>`;
+  }
+
+  const opts=(NEXT[state.at]||[]).filter(o=>state.cap[o.to]!=='locked');
+  if(opts.length){
+    h+=`<h2>Where next?</h2><div class="note">// tap a card or the glowing node on the map</div>`;
+    opts.forEach(o=>{
+      const t=N[o.to],bg=[];
+      if(o.rec)bg.push('<span class="badge b-rec">Best</span>');
+      if(o.far)bg.push('<span class="badge b-far">Far</span>');
+      if(o.area)bg.push('<span class="badge b-area">Big area</span>');
+      if(o.skip)bg.push('<span class="badge b-skip">Skip-risk</span>');
+      h+=`<button class="opt ${o.rec?'rec':''}" onclick="goTo('${o.to}')">
+        <div class="opt-top"><div class="opt-name">${t.name}<span class="c">${t.c}</span></div><div>${bg.join(' ')}</div></div>
+        <div class="opt-body"><div class="opt-route">${o.route}</div><span class="opt-miss">⚠ ${o.miss}</span></div>
+      </button>`;
+    });
+  } else {
+    h+=`<div class="strip dark">Spoke end — tap Richmond (or any node) on the map to head to a hub and pick a new direction.</div>`;
+  }
+  d.innerHTML=h;
+}
+
+function goTo(id){state.hist.push(JSON.stringify(state));state.at=id;render();window.scrollTo({top:0,behavior:'smooth'});}
+function cap(id){state.hist.push(JSON.stringify(state));state.cap[id]='locked';render();}
+function skp(id){state.hist.push(JSON.stringify(state));state.cap[id]='skipped';render();}
+function undo(){if(state.hist.length){state=JSON.parse(state.hist.pop());render();}}
+function resetAll(){if(confirm('Reset everything?')){state={at:null,cap:{},hist:[]};render();}}
+
+render();
+</script>
+</body>
+</html>
